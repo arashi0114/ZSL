@@ -3,21 +3,21 @@
 
 # ======分割======
 from Segmentation.seg_unet import segment, UnetModel
-input_folder = "path/to/input_images"
-output_folder = "path/to/output_images"
-csv_file = "path/to/data.csv"
+input_folder = "datasets/ddr/images"
+output_folder = "datasets/ddr/images_segmented"
+csv_file = "datasets/ddr/DR_grading_sampled.csv"
 
 # 加载三个模型，分别对应三个病理特征
 model1 = UnetModel(
-    model_path="path/to/model1_weights.pth",
+    model_path="Segmentation/models/best_model_Microaneurysms.pth",
 )
 
 model2 = UnetModel(
-    model_path="path/to/model2_weights.pth",
+    model_path="Segmentation/models/best_model_Hemorrhages.pth",
 )
 
 model3 = UnetModel(
-    model_path="path/to/model3_weights.pth",
+    model_path="Segmentation/models/best_model_CottonWoolSpots.pth",
 )
 
 # 执行推理

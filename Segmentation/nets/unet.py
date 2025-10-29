@@ -4,8 +4,8 @@ os.environ['CUDA_VISIBLE_DEVICES'] = '1,2,3'
 import torch
 import torch.nn as nn
 
-from nets.resnet import resnet50
-from nets.vgg import VGG16
+from Segmentation.nets.resnet import resnet50
+from Segmentation.nets.vgg import VGG16
 
 
 class unetUp(nn.Module):

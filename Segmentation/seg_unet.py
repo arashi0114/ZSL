@@ -13,7 +13,7 @@ import pandas as pd
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 sys.path.append(os.path.abspath('/media/disk/Backup/02drive/13weizhi/unet-pytorch-main'))
 
-from nets.unet import Unet as unet
+from Segmentation.nets.unet import Unet as unet
 from utils.utils import cvtColor, preprocess_input, resize_image, show_config
 
 
@@ -37,7 +37,7 @@ class UnetModel:
         self.cuda = self.cuda and torch.cuda.is_available()
 
         # 颜色表
-        self._init_colors()
+        # self._init_colors()
 
         # 打印配置
         show_config(**self._defaults)
