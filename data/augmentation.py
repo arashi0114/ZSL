@@ -20,14 +20,14 @@ def augment_dataframe_to_target(df, label_col, target_count, img_dir, save_dir=N
         增强后的DataFrame（包含原始+增强数据）
     """
     if transform is None:
-        transforms.Compose([
+        transform = transforms.Compose([
             transforms.RandomHorizontalFlip(),
             transforms.RandomVerticalFlip(),
             transforms.RandomRotation(30),
             transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.1),
-            # transforms.RandomResizedCrop(512, scale=(0.8, 1.0)),
             transforms.GaussianBlur(kernel_size=3, sigma=(0.1, 2.0))
         ])
+
 
     if save_dir is None:
         save_dir = img_dir

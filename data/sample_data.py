@@ -1,17 +1,17 @@
 import pandas as pd
-from data.augmentation import augment_dataframe_to_target
+from augmentation import augment_dataframe_to_target
 
 # 读取原始数据
 df = pd.read_csv('datasets/ddr/DR_grading.csv')
 
 # 分离0级和1级数据
-df_0 = df[df['diagnosis'] == 0].copy()
-df_1 = df[df['diagnosis'] == 1].copy()
+df_0 = df[df['dr_grade'] == 0].copy()
+df_1 = df[df['dr_grade'] == 1].copy()
 
 # 对1级数据进行增强到1000张（如果不足）
 df_1 = augment_dataframe_to_target(
     df_1,
-    label_col='diagnosis',
+    label_col='dr_grade',
     target_count=1000,
     img_dir='datasets/ddr/images',
     save_dir='datasets/ddr/images'
