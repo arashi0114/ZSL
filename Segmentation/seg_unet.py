@@ -89,7 +89,8 @@ def segment(input_folder, output_folder, model1, model2, model3, csv_file):
     if not os.path.exists(output_folder):
         os.makedirs(output_folder)
     df = pd.read_csv(csv_file)
-    img_names = os.listdir(input_folder)
+    # 只处理CSV中记录的图像（采样后的数据）
+    img_names = df['file_name'].tolist()
 
     for img_name in tqdm(img_names, desc="Processing images"):
         img_path = os.path.join(input_folder, img_name)
