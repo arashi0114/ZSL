@@ -50,7 +50,6 @@ logs/
 .DS_Store
 
 # Data & Models
-data/
 dataset/
 datasets/
 models/

@@ -1,25 +1,5 @@
 # ======采样数据======
-import pandas as pd
-
-SEED = 42
-
-# 读取原始数据，可以改成其它的数据集
-df = pd.read_csv('datasets/ddr/DR_grading.csv')
-
-# 分别采样0级和1级各2500张
-df_0 = df[df['diagnosis'] == 0].sample(n=2500, random_state=SEED)
-df_1 = df[df['diagnosis'] == 1].sample(n=2500, random_state=SEED)
-
-# 合并并保存
-df_sampled = pd.concat([df_0, df_1], ignore_index=True)
-df_sampled = df_sampled.sample(frac=1, random_state=42).reset_index(drop=True)  # 打乱顺序
-
-df_sampled.to_csv('datasets/ddr/DR_grading_sampled.csv', index=False)
-
-print(f"采样完成！共采样 {len(df_sampled)} 条数据")
-print(f"0级: {len(df_0)} 条")
-print(f"1级: {len(df_1)} 条")
-
+# 见data/sample_data.py
 
 # ======分割======
 from Segmentation.seg_unet import segment, UnetModel
