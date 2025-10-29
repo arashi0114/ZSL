@@ -115,46 +115,94 @@ def extract_features(img_paths, device, batch_size=32):
     return features, valid_img_paths
 
 # 2. 读取标签文件
+# def load_labels(label_file, img_paths):
+#     """
+#     从CSV文件中加载图像标签
+
+#     Args:
+#         label_file: CSV文件路径
+#         img_paths: 图像路径列表
+
+#     Returns:
+#         labels: 二分类标签数组 (0=健康, 1=病变)
+
+#     Raises:
+#         ValueError: 当找不到匹配的标签或数量不一致时
+#     """
+#     df = pd.read_csv(label_file)
+#     file_names = [os.path.basename(path) for path in img_paths]
+
+#     # 筛选出匹配的标签
+#     matched_df = df[df['file_name'].isin(file_names)]
+
+#     # 检查是否所有图像都有对应标签
+#     if len(matched_df) == 0:
+#         raise ValueError(f"在 {label_file} 中未找到任何匹配的图像标签")
+
+#     if len(matched_df) != len(img_paths):
+#         missing_count = len(img_paths) - len(matched_df)
+#         print(f"警告: {missing_count} 张图像在CSV中未找到对应标签")
+
+#     # 按照img_paths的顺序排列标签
+#     file_to_label = dict(zip(matched_df['file_name'],
+#                              matched_df['dr_grade'].apply(lambda x: 0 if x == 0 else 1)))
+
+#     labels = []
+#     for fname in file_names:
+#         if fname in file_to_label:
+#             labels.append(file_to_label[fname])
+#         else:
+#             raise ValueError(f"图像 {fname} 在CSV中未找到标签")
+
+#     return np.array(labels)
 def load_labels(label_file, img_paths):
     """
-    从CSV文件中加载图像标签
+    从CSV文件中加载图像标签，只保留图像文件和CSV中都存在的项
 
     Args:
         label_file: CSV文件路径
         img_paths: 图像路径列表
 
     Returns:
-        labels: 二分类标签数组 (0=健康, 1=病变)
-
-    Raises:
-        ValueError: 当找不到匹配的标签或数量不一致时
+        filtered_img_paths: 同步过滤后的图像路径列表
+        labels: 对应的二分类标签数组 (0=健康, 1=病变)
     """
+    # 读取 CSV
     df = pd.read_csv(label_file)
+
+    # 获取文件名列表
     file_names = [os.path.basename(path) for path in img_paths]
 
-    # 筛选出匹配的标签
-    matched_df = df[df['file_name'].isin(file_names)]
+    # CSV 中的文件名列名检查
+    if 'file_name' not in df.columns:
+        raise ValueError(f"CSV 文件 {label_file} 中缺少 'file_name' 列")
 
-    # 检查是否所有图像都有对应标签
-    if len(matched_df) == 0:
-        raise ValueError(f"在 {label_file} 中未找到任何匹配的图像标签")
+    if 'dr_grade' not in df.columns:
+        raise ValueError(f"CSV 文件 {label_file} 中缺少 'dr_grade' 列")
 
-    if len(matched_df) != len(img_paths):
-        missing_count = len(img_paths) - len(matched_df)
-        print(f"警告: {missing_count} 张图像在CSV中未找到对应标签")
+    # 取交集
+    common_files = set(df['file_name']).intersection(file_names)
+    if len(common_files) == 0:
+        raise ValueError("没有找到图像文件与标签文件的交集")
 
-    # 按照img_paths的顺序排列标签
-    file_to_label = dict(zip(matched_df['file_name'],
-                             matched_df['dr_grade'].apply(lambda x: 0 if x == 0 else 1)))
+    # 筛选 CSV 中匹配的行
+    matched_df = df[df['file_name'].isin(common_files)]
 
-    labels = []
-    for fname in file_names:
-        if fname in file_to_label:
-            labels.append(file_to_label[fname])
-        else:
-            raise ValueError(f"图像 {fname} 在CSV中未找到标签")
+    # 建立映射
+    file_to_label = dict(zip(
+        matched_df['file_name'],
+        matched_df['dr_grade'].apply(lambda x: 0 if x == 0 else 1)
+    ))
 
-    return np.array(labels)
+    # 同步过滤图像路径
+    filtered_img_paths = [p for p in img_paths if os.path.basename(p) in common_files]
+    labels = [file_to_label[os.path.basename(p)] for p in filtered_img_paths]
+
+    print(f"成功匹配 {len(filtered_img_paths)} 张图像和标签")
+    print(f"丢弃了 {len(img_paths) - len(filtered_img_paths)} 张未匹配的图像")
+
+    return filtered_img_paths, np.array(labels)
+
 
 # ==================== 配置参数 ====================
 CONFIG = {
@@ -187,6 +235,8 @@ def main():
     # 5. 标签文件路径
     if not os.path.exists(CONFIG['label_file']):
         raise FileNotFoundError(f"标签文件不存在: {CONFIG['label_file']}")
+    
+    img_paths ,labels_true = load_labels(CONFIG['label_file'], img_paths)
 
     # 6. 获取图像特征
     device = torch.device(CONFIG['device'])
@@ -207,7 +257,7 @@ def main():
     labels_pred = model.fit_predict(features)
 
     # 10. 获取真实标签
-    labels_true = load_labels(CONFIG['label_file'], img_paths)
+    # labels_true = load_labels(CONFIG['label_file'], img_paths)
 
     # 11. 评估聚类效果
     # 11.1 标签对齐 + 准确率 + 混淆矩阵
