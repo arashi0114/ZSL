@@ -85,7 +85,7 @@ class UnetModel:
         return mask
 
 
-def infer(input_folder, output_folder, model1, model2, model3, csv_file):
+def segment(input_folder, output_folder, model1, model2, model3, csv_file):
     if not os.path.exists(output_folder):
         os.makedirs(output_folder)
     df = pd.read_csv(csv_file)
@@ -145,4 +145,4 @@ if __name__ == "__main__":
     )
 
     # 执行推理
-    infer(input_folder, output_folder, model1, model2, model3, csv_file)
+    segment(input_folder, output_folder, model1, model2, model3, csv_file)
