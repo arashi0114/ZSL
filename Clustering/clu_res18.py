@@ -31,8 +31,9 @@ class ImageDataset(Dataset):
     def __getitem__(self, idx):
         img_path = self.img_paths[idx]
         try:
-            img = Image.open(img_path)
-            img = cvtColor(img)  # 使用utils中的cvtColor统一转换为RGB
+            # img = Image.open(img_path)
+            # img = cvtColor(img)  # 使用utils中的cvtColor统一转换为RGB
+            img = Image.open(img_path).convert('RGB') 
             if self.transform:
                 img = self.transform(img)
             return img
@@ -235,29 +236,27 @@ def main():
     # 5. 标签文件路径
     if not os.path.exists(CONFIG['label_file']):
         raise FileNotFoundError(f"标签文件不存在: {CONFIG['label_file']}")
-    
-    img_paths ,labels_true = load_labels(CONFIG['label_file'], img_paths)
 
-    # 6. 获取图像特征
+    # 6. 获取图像特征（先提取特征，过滤掉加载失败的图像）
     device = torch.device(CONFIG['device'])
     print(f"使用设备: {device}")
     features, img_paths = extract_features(img_paths, device, batch_size=CONFIG['batch_size'])
 
-    # 7. 处理NaN值
+    # 7. 根据成功提取特征的图像同步标签
+    img_paths, labels_true = load_labels(CONFIG['label_file'], img_paths)
+
+    # 8. 处理NaN值
     if np.any(np.isnan(features)):
         print("发现NaN值，替换为0。")
         features = np.nan_to_num(features)
 
-    # 8. 标准化特征
+    # 9. 标准化特征
     scaler = StandardScaler()
     features = scaler.fit_transform(features)
 
-    # 9. 应用Agglomerative聚类
+    # 10. 应用Agglomerative聚类
     model = AgglomerativeClustering(n_clusters=CONFIG['n_clusters'], linkage=CONFIG['linkage'])
     labels_pred = model.fit_predict(features)
-
-    # 10. 获取真实标签
-    # labels_true = load_labels(CONFIG['label_file'], img_paths)
 
     # 11. 评估聚类效果
     # 11.1 标签对齐 + 准确率 + 混淆矩阵
@@ -287,8 +286,8 @@ def main():
     tn, fp, fn, tp = cm.ravel()
 
     # 计算各类别的精确率、召回率和F1
-    precision_0 = tn / (tn + fn) if (tn + fn) > 0 else 0
-    recall_0 = tn / (tn + fp) if (tn + fp) > 0 else 0
+    precision_0 = tn / (tn + fp) if (tn + fp) > 0 else 0
+    recall_0 = tn / (tn + fn) if (tn + fn) > 0 else 0
     f1_0 = 2 * (precision_0 * recall_0) / (precision_0 + recall_0) if (precision_0 + recall_0) > 0 else 0
 
     precision_1 = tp / (tp + fp) if (tp + fp) > 0 else 0
